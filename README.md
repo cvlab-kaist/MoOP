@@ -1,14 +1,18 @@
 # Pruning Autonomous Driving VLAs: What to Preserve for Reasoning and Action
 
+[![ICLR 2027](docs/static/images/iclr-badge.svg)](https://openreview.net/forum?id=DbQoA0Gqjg)
 [![arXiv](docs/static/images/arxiv-badge.svg)](https://arxiv.org/abs/2611.31240)
 [![Project Page](docs/static/images/project-page-badge.svg)](https://cvlab-kaist.github.io/MoOP/)
+
+**ICLR 2027**
 
 Seongchan Kim¹, Soowon Son¹, Sangoh Kim¹, Hyunah Ko¹, Eunbeen Hong¹, Hyunkoo Lee¹, Sanghyun Lee¹,
 WonJun Moon¹, Kihong Kim², Dongyeon Son², Woongchan Nam², Seungryong Kim¹
 
 ¹KAIST · ²LG Innotek
 
-[Project page](https://cvlab-kaist.github.io/MoOP/) · [Paper (arXiv)](https://arxiv.org/abs/2611.31240)
+[Project page](https://cvlab-kaist.github.io/MoOP/) · [Paper (arXiv)](https://arxiv.org/abs/2611.31240) ·
+[OpenReview](https://openreview.net/forum?id=DbQoA0Gqjg)
 
 MoOP (Mixture-of-Objective Pruning) is a structured pruning recipe for reasoning vision–language–action
 models, applied to NVIDIA [Alpamayo 1.5](https://huggingface.co/nvidia/Alpamayo-1.5-10B) (10B parameters). It
@@ -147,12 +151,12 @@ terms available at https://github.com/wayveai/LingoQA.
 ## Citation
 
 ```bibtex
-@article{kim2026moop,
-  title   = {Pruning Autonomous Driving {VLAs}: What to Preserve for Reasoning and Action},
-  author  = {Kim, Seongchan and Son, Soowon and Kim, Sangoh and Ko, Hyunah and Hong, Eunbeen and
-             Lee, Hyunkoo and Lee, Sanghyun and Moon, WonJun and Kim, Kihong and Son, Dongyeon and
-             Nam, Woongchan and Kim, Seungryong},
-  journal = {arXiv preprint arXiv:2611.31240},
-  year    = {2026}
+@inproceedings{kim2027pruning,
+  title     = {Pruning Autonomous Driving {VLAs}: What to Preserve for Reasoning and Action},
+  author    = {Kim, Seongchan and Son, Soowon and Kim, Sangoh and Ko, Hyunah and Hong, Eunbeen and
+               Lee, Hyunkoo and Lee, Sanghyun and Moon, WonJun and Kim, Kihong and Son, Dongyeon and
+               Nam, Woongchan and Kim, Seungryong},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2027}
 }
 ```
