@@ -82,6 +82,7 @@ h3 { font-size: 20px; margin: 0 0 6px; }
 .author a { color: inherit; text-underline-offset: 3px; }
 .author sup, .affil sup { font-size: 11px; margin-left: 1px; }
 .affil { color: var(--muted); margin: 10px 0 0; display: flex; gap: 22px; justify-content: center; flex-wrap: wrap; }
+.venue { color: var(--ce); margin: 14px 0 0; font-size: 18px; font-weight: 700; letter-spacing: .02em; }
 .buttons { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 26px 0 8px; }
 .btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 999px;
   background: var(--ink); color: var(--bg); font-weight: 600; font-size: 15px; }
