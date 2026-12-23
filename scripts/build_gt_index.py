@@ -68,7 +68,9 @@ def list_nurec(meta, refresh):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--local-usdz-dir", default="/mnt/nvme1n1/ad_vla/data/nre-artifacts/all-usdzs")
+    ap.add_argument("--local-usdz-dir",
+                    help="optional directory of already downloaded <uuid>.usdz files (e.g. $SCENE_CACHE/all-usdzs); "
+                         "clips without one get a slim usdz from fetch_gt_videos.py")
     ap.add_argument("--runs-dir", default=os.path.join(MOOP_SCENES, "..", "..", "..", "alpasim-runs"),
                     help="directory with shard_suites_*.csv from past AlpaSim runs")
     ap.add_argument("--refresh", action="store_true", help="re-list NuRec files instead of using the cache")
@@ -97,7 +99,7 @@ def main():
         clip_uuid = r.clip_id.removeprefix("clipgt-")
         usdz = files.loc[(r.hf_revision, r.path)]
         render = files.loc[(r.hf_revision, f"{os.path.dirname(r.path)}/{RENDER}")]
-        local = os.path.join(args.local_usdz_dir, f"{r.uuid}.usdz")
+        local = os.path.join(args.local_usdz_dir, f"{r.uuid}.usdz") if args.local_usdz_dir else ""
         in_av = clip_uuid in clip_index.index and bool(clip_index.loc[clip_uuid, "clip_is_valid"])
         rating = ratings.loc[clip_uuid] if clip_uuid in ratings.index else None
         rows.append({
@@ -112,7 +114,7 @@ def main():
             "render_hf_path": f"{os.path.dirname(r.path)}/{RENDER}",
             "render_size": render["size"],
             "render_sha256": render["sha256"],
-            "local_usdz": local if os.path.exists(local) else "",
+            "local_usdz": local if local and os.path.exists(local) else "",
             "suites": ";".join(s for s in sorted(suite_clips) if r.clip_id in suite_clips[s]),
             "moop_lists": ";".join(s for s in moop_lists if r.clip_id in moop_lists[s]),
             "n_runs": int(n_runs.get(r.clip_id, 0)),
