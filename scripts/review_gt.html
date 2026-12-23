@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AlpaSim GT Review</title>
+<style>
+:root { --bg:#f5f6f8; --panel:#ffffff; --text:#1c2230; --muted:#687185; --line:#dadfe7; --accent:#2f6fde;
+        --keep:#1f9d55; --drop:#d64545; --unsure:#d9a21b; --warn:#c2410c; --bevbg:#ffffff; --road:#222222;
+        --lane:#9aa0aa; --center:#d3d6dc; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#13161b; --panel:#1b1f26; --text:#e5e8ee; --muted:#98a1b0; --line:#2b313b; --accent:#6aa0ff;
+          --bevbg:#171a20; --road:#e0e0e0; --lane:#6b7280; --center:#3a404b; }
+}
+* { box-sizing:border-box; }
+body { margin:0; height:100vh; display:flex; flex-direction:column; background:var(--bg); color:var(--text);
+       font:13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:8px 12px; background:var(--panel);
+         border-bottom:1px solid var(--line); }
+header h1 { font-size:15px; margin:0 10px 0 0; }
+select, input[type=text], button, textarea { font:inherit; color:var(--text); background:var(--bg);
+         border:1px solid var(--line); border-radius:6px; padding:3px 7px; }
+button { cursor:pointer; }
+button:hover { border-color:var(--accent); }
+#count { margin-left:auto; color:var(--muted); }
+main { flex:1; display:flex; min-height:0; }
+#list { width:390px; flex:none; overflow-y:auto; padding:8px; border-right:1px solid var(--line);
+        display:grid; grid-template-columns:1fr 1fr; gap:8px; align-content:start; }
+.card { background:var(--panel); border:2px solid var(--line); border-radius:8px; overflow:hidden; cursor:pointer;
+        content-visibility:auto; contain-intrinsic-size:180px 135px; }
+.card.sel { outline:3px solid var(--accent); outline-offset:1px; }
+.card.keep { border-color:var(--keep); } .card.drop { border-color:var(--drop); } .card.unsure { border-color:var(--unsure); }
+.card img { width:100%; aspect-ratio:16/9; object-fit:cover; display:block; background:#000; }
+.card .cap { display:flex; flex-wrap:wrap; gap:3px; align-items:center; padding:3px 5px; font-size:11px; }
+.mono { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; }
+.badge { padding:0 5px; border-radius:4px; border:1px solid var(--line); color:var(--muted); font-size:11px; white-space:nowrap; }
+.badge.warn { background:var(--warn); border-color:var(--warn); color:#fff; }
+.badge.av { color:var(--keep); border-color:var(--keep); }
+.badge.dec-keep { background:var(--keep); color:#fff; border-color:var(--keep); }
+.badge.dec-drop { background:var(--drop); color:#fff; border-color:var(--drop); }
+.badge.dec-unsure { background:var(--unsure); color:#fff; border-color:var(--unsure); }
+#detail { flex:1; min-width:0; overflow-y:auto; padding:10px 14px 30px; }
+#empty { color:var(--muted); padding:40px; text-align:center; }
+.row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:8px; }
+.row h2 { font-size:14px; margin:0 6px 0 0; }
+.review button.on.keep { background:var(--keep); color:#fff; } .review button.on.drop { background:var(--drop); color:#fff; }
+.review button.on.unsure { background:var(--unsure); color:#fff; }
+.review textarea { flex:1; min-width:240px; height:30px; resize:vertical; }
+#saved { color:var(--muted); font-size:12px; }
+.media { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.stack { display:flex; flex-direction:column; gap:8px; }
+.pane { position:relative; background:#000; border-radius:8px; overflow:hidden; aspect-ratio:16/9; }
+.pane video, .pane img { width:100%; height:100%; object-fit:contain; display:block; }
+.pane .lbl { position:absolute; left:6px; top:4px; padding:1px 6px; border-radius:4px; font-size:11px; color:#fff;
+             background:rgba(0,0,0,.6); }
+.pane .lbl.render { background:rgba(194,65,12,.9); }
+.pane .msg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#bbb;
+             text-align:center; padding:10px; font-size:12px; }
+.pane.out video { opacity:.25; }
+.bevpane { position:relative; border-radius:8px; overflow:hidden; border:1px solid var(--line); background:var(--bevbg);
+           aspect-ratio:16 / 18; }
+#bev { width:100%; height:100%; display:block; }
+.controls { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:8px 0; }
+#slider { flex:1; min-width:200px; }
+#tlabel { min-width:150px; font-variant-numeric:tabular-nums; }
+.tabs { display:flex; gap:4px; margin-top:10px; border-bottom:1px solid var(--line); }
+.tabs button { border:none; border-bottom:2px solid transparent; border-radius:0; background:none; padding:5px 10px; }
+.tabs button.on { border-bottom-color:var(--accent); color:var(--accent); }
+.tab { padding-top:8px; }
+.grid4 { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; }
+.grid2 { display:grid; grid-template-columns:repeat(2, 1fr); gap:6px; }
+table.info td { padding:2px 10px 2px 0; vertical-align:top; }
+table.info td:first-child { color:var(--muted); white-space:nowrap; }
+.hint { color:var(--muted); font-size:12px; }
+@media (max-width:1100px) { #list { width:260px; grid-template-columns:1fr; } .media { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>AlpaSim GT review</h1>
+  <input id="q" type="text" placeholder="clip id…" size="14">
+  <select id="fSuite"></select>
+  <select id="fRel"><option value="">release: all</option><option>26.01</option><option>26.04</option><option>25.05</option></select>
+  <select id="fVid"><option value="">video: all</option><option value="orig">original available</option><option value="render">render only</option></select>
+  <select id="fMap"><option value="">map: all</option><option>clipgt</option><option>xodr</option></select>
+  <select id="fTod"><option value="">time of day: all</option></select>
+  <select id="fDec"><option value="">review: all</option><option value="none">unreviewed</option><option>keep</option><option>drop</option><option>unsure</option></select>
+  <label><input id="fExcl" type="checkbox"> eval_filtered excluded</label>
+  <select id="sort"><option value="id">sort: clip id</option><option value="runs">runs ↓</option><option value="q_asc">quality ↑</option><option value="q_desc">quality ↓</option><option value="speed">max speed ↓</option></select>
+  <select id="thumbMode"><option value="cam">thumb: camera</option><option value="bev">thumb: BEV</option></select>
+  <span id="count">loading…</span>
+  <a href="/media/review.csv" download class="hint">review.csv</a>
+</header>
+<main>
+  <div id="list"></div>
+  <div id="detail"><div id="empty">Select a clip. Keys: 1 keep · 2 drop · 3 unsure · 0 clear · ←/→ prev/next · space play · , . step frame</div></div>
+</main>
+
+<template id="detailTpl">
+  <div class="row"><h2 class="mono" id="dId"></h2><span id="dBadges"></span></div>
+  <div class="row review">
+    <button data-d="keep" class="keep">Keep (1)</button><button data-d="drop" class="drop">Drop (2)</button>
+    <button data-d="unsure" class="unsure">Unsure (3)</button><button data-d="">Clear (0)</button>
+    <textarea id="note" placeholder="note (Ctrl+Enter to save)"></textarea>
+    <label class="hint"><input id="advance" type="checkbox" checked> next clip after decision</label>
+    <span id="saved"></span>
+  </div>
+  <div class="media">
+    <div class="stack">
+      <div class="pane" id="origPane"></div>
+      <div class="pane" id="renderPane"></div>
+    </div>
+    <div class="bevpane" id="bevPane"><canvas id="bev"></canvas></div>
+  </div>
+  <div class="controls">
+    <button id="play">▶ Play</button>
+    <button id="stepB" title="previous frame (,)">⟨</button><button id="stepF" title="next frame (.)">⟩</button>
+    <input id="slider" type="range" min="0" max="1000" value="0">
+    <span id="tlabel" class="mono"></span>
+    <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+    <select id="viewMode"><option value="ego">BEV: ego heading up</option><option value="north">BEV: fixed heading</option><option value="full">BEV: whole drive</option></select>
+    <label class="hint"><input id="tracks" type="checkbox"> object tracks</label>
+    <span class="hint">wheel on BEV = zoom</span>
+  </div>
+  <div class="tabs"><button data-t="info">Info</button><button data-t="cams">All cameras</button><button data-t="frames">Real first frames</button></div>
+  <div class="tab" id="tab"></div>
+</template>
+
+<script>
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const FPS = 30;
+const CAM_ORDER = ["camera_front_wide_120fov", "camera_front_tele_30fov", "camera_cross_left_120fov",
+  "camera_cross_right_120fov", "camera_rear_left_70fov", "camera_rear_right_70fov", "camera_rear_tele_30fov"];
+const FRONT = CAM_ORDER[0];
+const HEVC = document.createElement("video").canPlayType('video/mp4; codecs="hvc1.1.6.L120.90"') !== "";
+let CLIPS = [], VIEW = [], S = null, SEL = 0;
+
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const short = (id) => id.replace("clipgt-", "").slice(0, 8);
+const ub = (a, x) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] <= x) lo = m + 1; else hi = m; } return lo; };
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+const getJSON = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(`${u}: ${r.status}`); return r.json(); };
+
+// ---------- list ----------
+async function load() {
+  CLIPS = await getJSON("/api/clips");
+  const suites = [...new Set(CLIPS.flatMap((c) => c.suites))].sort();
+  const lists = [...new Set(CLIPS.flatMap((c) => c.moop_lists))].sort();
+  $("#fSuite").innerHTML = `<option value="">suite: all</option><option value="@runs">used in our runs</option>` +
+    lists.map((l) => `<option value="moop:${l}">MoOP ${l}</option>`).join("") +
+    suites.map((s) => `<option>${s}</option>`).join("");
+  const tods = [...new Set(CLIPS.map((c) => c.time_of_day).filter(Boolean))].sort();
+  $("#fTod").innerHTML += tods.map((t) => `<option>${t}</option>`).join("");
+  applyFilters();
+}
+
+function applyFilters() {
+  const q = $("#q").value.trim().toLowerCase(), su = $("#fSuite").value, rel = $("#fRel").value, vid = $("#fVid").value;
+  const map = $("#fMap").value, tod = $("#fTod").value, dec = $("#fDec").value, excl = $("#fExcl").checked;
+  VIEW = CLIPS.filter((c) =>
+    (!q || c.clip_id.includes(q)) &&
+    (!su || (su === "@runs" ? c.n_runs > 0 : su.startsWith("moop:") ? c.moop_lists.includes(su.slice(5)) : c.suites.includes(su))) &&
+    (!rel || c.release_used === rel) &&
+    (!vid || (vid === "orig" ? c.cams.includes(FRONT) : !c.cams.includes(FRONT))) &&
+    (!map || c.meta.map_source === map) && (!tod || c.time_of_day === tod) &&
+    (!dec || (dec === "none" ? !c.decision : c.decision === dec)) && (!excl || c.excluded_by_eval_filtered));
+  const key = $("#sort").value;
+  const qs = (c) => c.quality_score_2604 ?? NaN;
+  const cmp = { id: (a, b) => a.clip_id.localeCompare(b.clip_id), runs: (a, b) => b.n_runs - a.n_runs,
+    q_asc: (a, b) => (qs(a) || 1e9) - (qs(b) || 1e9), q_desc: (a, b) => (qs(b) || -1) - (qs(a) || -1),
+    speed: (a, b) => (b.meta.ego_max_speed_mps || 0) - (a.meta.ego_max_speed_mps || 0) }[key];
+  VIEW.sort(cmp);
+  renderList();
+}
+
+function thumbSrc(c) {
+  const cam = c.has_thumb ? `/media/thumbs/${c.clip_id}.jpg` : null, bev = c.has_bev ? `/media/bev/${c.clip_id}.png` : null;
+  return ($("#thumbMode").value === "bev" ? bev || cam : cam || bev) || "";
+}
+
+function cardHTML(c) {
+  const dec = c.decision ? `<span class="badge dec-${c.decision}">${c.decision}</span>` : "";
+  return `<img loading="lazy" src="${thumbSrc(c)}" alt=""><div class="cap"><span class="mono">${short(c.clip_id)}</span>` +
+    `<span class="badge">${c.release_used}</span>` +
+    (c.cams.includes(FRONT) ? `<span class="badge av">orig</span>` : `<span class="badge">render</span>`) +
+    (c.n_runs ? `<span class="badge">runs ${c.n_runs}</span>` : "") +
+    (c.excluded_by_eval_filtered ? `<span class="badge warn">filtered</span>` : "") + dec + `</div>`;
+}
+
+function renderList() {
+  const list = $("#list"), frag = document.createDocumentFragment();
+  for (const c of VIEW) {
+    const d = document.createElement("div");
+    d.className = `card ${c.decision || ""} ${S && S.c.clip_id === c.clip_id ? "sel" : ""}`;
+    d.dataset.id = c.clip_id;
+    d.innerHTML = cardHTML(c);
+    d.onclick = () => select(c.clip_id);
+    frag.appendChild(d);
+  }
+  list.replaceChildren(frag);
+  updateCount();
+}
+
+function updateCount() {
+  const n = (d) => CLIPS.filter((c) => c.decision === d).length;
+  $("#count").textContent = `${VIEW.length} shown / ${CLIPS.length} · keep ${n("keep")} · drop ${n("drop")} · unsure ${n("unsure")}`;
+}
+
+function refreshCard(c) {
+  const d = $(`.card[data-id="${c.clip_id}"]`);
+  if (d) { d.className = `card ${c.decision || ""} ${S && S.c.clip_id === c.clip_id ? "sel" : ""}`; d.innerHTML = cardHTML(c); }
+}
+
+// ---------- detail ----------
+function teardown() {
+  if (!S) return;
+  S.dead = true;
+  for (const v of S.vids) { v.el.pause(); v.el.removeAttribute("src"); v.el.load(); }
+}
+
+async function select(id) {
+  teardown();
+  const tok = ++SEL;
+  const c = CLIPS.find((x) => x.clip_id === id);
+  S = { c, T: 0, tMin: 0, tMax: 0, playing: false, vids: [], master: null, bev: null, zoom: 1, lastNow: 0, tab: "cams" };
+  document.querySelectorAll(".card.sel").forEach((e) => e.classList.remove("sel"));
+  const card = $(`.card[data-id="${id}"]`);
+  if (card) { card.classList.add("sel"); card.scrollIntoView({ block: "nearest" }); }
+  const det = $("#detail");
+  det.replaceChildren($("#detailTpl").content.cloneNode(true));
+  $("#dId").textContent = id;
+  renderBadges();
+  renderReview();
+  wireDetail();
+
+  if (c.has_bev) {
+    S.bev = await getJSON(`/media/bev/${id}.json`);
+    if (tok !== SEL) return;
+    buildPaths();
+  }
+  const orig = $("#origPane"), rend = $("#renderPane");
+  if (c.cams.includes(FRONT)) await addVideo(orig, FRONT, "Original · front wide", "", true, tok);
+  else {
+    const ff = c.first_frames[FRONT];
+    orig.innerHTML = ff ? `<img src="/media/first_frames/${id}/${FRONT}.jpg"><span class="lbl">Real first frame only (clip not in PhysicalAI-AV)</span>`
+                        : `<div class="msg">No original video: clip not in PhysicalAI-AV</div>`;
+  }
+  if (tok !== SEL) return;
+  if (c.has_render) await addVideo(rend, "render", "NuRec render · not GT", "render", !c.cams.includes(FRONT), tok);
+  else rend.innerHTML = `<div class="msg">NuRec render not downloaded yet</div>`;
+  if (tok !== SEL) return;
+  computeRange();
+  S.T = S.tMin;
+  syncAll(false);
+  openTab("info");
+  draw();
+}
+
+function renderBadges() {
+  const c = S.c, m = c.meta, b = [];
+  if (c.excluded_by_eval_filtered) b.push(`<span class="badge warn">excluded by public_2601_eval_filtered (GT replay leaves road)</span>`);
+  b.push(`<span class="badge">ref ${c.release_used}</span>`, `<span class="badge">releases ${c.releases}</span>`);
+  if (m.map_source) b.push(`<span class="badge">map ${m.map_source}</span>`);
+  if (c.n_runs) b.push(`<span class="badge">used in ${c.n_runs} runs</span>`);
+  for (const l of c.moop_lists) b.push(`<span class="badge">MoOP ${l}</span>`);
+  if (c.quality_score_2604 != null) b.push(`<span class="badge">26.04 quality ${c.quality_score_2604}</span>`);
+  if (c.time_of_day) b.push(`<span class="badge">${c.time_of_day}</span>`);
+  if (c.ego_speed) b.push(`<span class="badge">speed ${c.ego_speed}</span>`);
+  if (m.ego_path_m != null) b.push(`<span class="badge">path ${m.ego_path_m} m · max ${(m.ego_max_speed_mps * 3.6).toFixed(0)} km/h</span>`);
+  $("#dBadges").innerHTML = b.join(" ");
+}
+
+function renderReview() {
+  document.querySelectorAll(".review button[data-d]").forEach((bt) => bt.classList.toggle("on", bt.dataset.d === S.c.decision && !!S.c.decision));
+  $("#note").value = S.c.note || "";
+}
+
+async function saveReview(decision) {
+  const c = S.c, note = $("#note").value;
+  const r = await fetch("/api/review", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ clip_id: c.clip_id, decision, note }) });
+  if (!r.ok) { $("#saved").textContent = `save failed: ${(await r.json()).error}`; return; }
+  const row = await r.json();
+  c.decision = row.decision; c.note = row.note;
+  $("#saved").textContent = `saved ${row.updated_at.slice(11)}`;
+  renderReview(); refreshCard(c); updateCount();
+}
+
+async function addVideo(pane, video, label, cls, master, tok) {
+  const c = S.c, el = document.createElement("video");
+  el.muted = true; el.playsInline = true; el.preload = "auto";
+  el.src = video === "render" ? `/media/render/${c.clip_id}.mp4` : `/media/videos/${c.clip_id}/${video}.mp4${HEVC ? "" : "?h264=1"}`;
+  pane.replaceChildren(el);
+  pane.insertAdjacentHTML("beforeend", `<span class="lbl ${cls}">${esc(label)}${video !== "render" && !HEVC ? " (H.264 preview)" : ""}</span>`);
+  const ts = await getJSON(`/api/ts?clip=${c.clip_id}&video=${video}`);
+  if (tok !== SEL) return null;
+  const v = { el, ts, video, pane };
+  el.addEventListener("loadeddata", () => syncVideo(v, S.playing));
+  S.vids.push(v);
+  if (master) S.master = v;
+  return v;
+}
+
+function computeRange() {
+  const lo = [], hi = [];
+  if (S.bev) { lo.push(S.bev.ego.t[0]); hi.push(S.bev.ego.t.at(-1)); }
+  for (const v of S.vids) { lo.push(v.ts[0]); hi.push(v.ts.at(-1)); }
+  S.tMin = Math.min(...lo); S.tMax = Math.max(...hi);
+  S.t0 = S.bev ? S.bev.meta.pose_start_us : S.tMin;
+}
+
+const videoTimeToAbs = (v, t) => v.ts[Math.min(v.ts.length - 1, Math.max(0, Math.floor(t * FPS + 1e-3)))];
+const absToVideoTime = (v, T) => (Math.max(0, ub(v.ts, T) - 1) + 0.5) / FPS;
+const inRange = (v, T) => T >= v.ts[0] - 5e4 && T <= v.ts.at(-1) + 5e4;
+
+function syncVideo(v, playing) {
+  const want = absToVideoTime(v, S.T), ok = inRange(v, S.T);
+  v.pane.classList.toggle("out", !ok);
+  if (Math.abs(v.el.currentTime - want) > (playing ? 0.15 : 0.5 / FPS)) v.el.currentTime = want;
+  v.el.playbackRate = S.speed;
+  if (playing && ok && v.el.paused) v.el.play().catch(() => {});
+  if ((!playing || !ok) && !v.el.paused) v.el.pause();
+}
+function syncAll(playing) { for (const v of S.vids) syncVideo(v, playing); }
+
+function setPlaying(p) {
+  S.playing = p;
+  $("#play").textContent = p ? "⏸ Pause" : "▶ Play";
+  if (p && S.T >= S.tMax) S.T = S.tMin;
+  syncAll(p);
+}
+
+function tick(now) {
+  if (S && !S.dead && S.c) {
+    if (S.playing) {
+      const m = S.master;
+      if (m && !m.el.paused && !m.el.seeking && inRange(m, S.T)) S.T = videoTimeToAbs(m, m.el.currentTime);
+      else S.T += (now - S.lastNow) * 1000 * S.speed;
+      if (S.T >= S.tMax) { S.T = S.tMax; setPlaying(false); }
+      for (const v of S.vids) if (v !== m) syncVideo(v, true);
+      if (m && !inRange(m, S.T)) syncVideo(m, true);
+    }
+    draw();
+  }
+  if (S) S.lastNow = now;
+  requestAnimationFrame(tick);
+}
+
+function draw() {
+  if (!$("#bev")) return;
+  const span = Math.max(1, S.tMax - S.tMin);
+  if (document.activeElement !== $("#slider")) $("#slider").value = Math.round(1000 * (S.T - S.tMin) / span);
+  const ego = S.bev ? poseAt(S.bev.ego, S.T) : null;
+  $("#tlabel").textContent = `t = ${((S.T - S.t0) / 1e6).toFixed(2)} s / ${((S.tMax - S.t0) / 1e6).toFixed(2)} s` +
+    (ego ? ` · ${(ego.v * 3.6).toFixed(0)} km/h` : "");
+  drawBEV(ego);
+}
+
+function seek(T) { S.T = Math.min(S.tMax, Math.max(S.tMin, T)); syncAll(S.playing); draw(); }
+
+// ---------- BEV ----------
+function poseAt(tr, T) {
+  const t = tr.t, n = t.length;
+  if (n === 1 || T <= t[0]) return { x: tr.x[0], y: tr.y[0], yaw: tr.yaw[0], v: 0 };
+  if (T >= t[n - 1]) return { x: tr.x[n - 1], y: tr.y[n - 1], yaw: tr.yaw[n - 1], v: 0 };
+  const i = ub(t, T) - 1, a = (T - t[i]) / (t[i + 1] - t[i]);
+  const v = Math.hypot(tr.x[i + 1] - tr.x[i], tr.y[i + 1] - tr.y[i]) / ((t[i + 1] - t[i]) / 1e6);
+  return { x: tr.x[i] + (tr.x[i + 1] - tr.x[i]) * a, y: tr.y[i] + (tr.y[i + 1] - tr.y[i]) * a,
+           yaw: tr.yaw[i] + wrap(tr.yaw[i + 1] - tr.yaw[i]) * a, v };
+}
+
+function pathOf(lines, close) {
+  const p = new Path2D();
+  for (const f of lines) {
+    p.moveTo(f[0], f[1]);
+    for (let i = 2; i < f.length; i += 2) p.lineTo(f[i], f[i + 1]);
+    if (close) p.closePath();
+  }
+  return p;
+}
+
+function buildPaths() {
+  const m = S.bev.map, e = S.bev.ego;
+  S.paths = { crosswalk: pathOf(m.crosswalk, true), lane_center: pathOf(m.lane_center), lane_edge: pathOf(m.lane_edge),
+              road_edge: pathOf(m.road_edge), wait_line: pathOf(m.wait_line) };
+  S.egoPath = pathOf([e.x.flatMap((x, i) => [x, e.y[i]])]);
+  S.objPaths = pathOf(S.bev.objects.filter((o) => !o.static && o.t.length > 1).map((o) => o.x.flatMap((x, i) => [x, o.y[i]])));
+  const xs = e.x, ys = e.y;
+  S.box = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+}
+
+function objColor(o) {
+  if (o.static) return "#9aa0a6";
+  if (/person|pedestrian/i.test(o.cls)) return "#f28c28";
+  if (/rider|bicycl|cycl|motor/i.test(o.cls)) return "#9b59b6";
+  return "#2f6fde";
+}
+
+function drawBEV(ego) {
+  const cv = $("#bev"), dpr = window.devicePixelRatio || 1;
+  const W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = css("--bevbg"); ctx.fillRect(0, 0, W, H);
+  if (!S.bev) { ctx.fillStyle = css("--muted"); ctx.font = `${13 * dpr}px system-ui`; ctx.fillText("BEV not exported yet", 12 * dpr, 24 * dpr); return; }
+  const mode = $("#viewMode").value;
+  let ox = ego.x, oy = ego.y, yawV = mode === "ego" ? ego.yaw : 0, s = (H / 90) * S.zoom, cx = W / 2, cy = H * 0.62;
+  if (mode === "full") {
+    const b = S.box, pad = 25;
+    ox = (b.x0 + b.x1) / 2; oy = (b.y0 + b.y1) / 2; cy = H / 2;
+    s = Math.min(H / (b.x1 - b.x0 + 2 * pad), W / (b.y1 - b.y0 + 2 * pad)) * S.zoom;
+  }
+  // world (x forward, y left) -> screen with heading yawV pointing up
+  const sn = Math.sin(yawV), cs = Math.cos(yawV);
+  const a = s * sn, b = -s * cs, c = -s * cs, d = -s * sn;
+  ctx.setTransform(a, b, c, d, cx - a * ox - c * oy, cy - b * ox - d * oy);
+  const px = (n) => (n * dpr) / s;
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  ctx.fillStyle = css("--center"); ctx.globalAlpha = 0.5; ctx.fill(S.paths.crosswalk); ctx.globalAlpha = 1;
+  ctx.strokeStyle = css("--center"); ctx.lineWidth = px(1); ctx.setLineDash([1.5, 1.5]); ctx.stroke(S.paths.lane_center); ctx.setLineDash([]);
+  ctx.strokeStyle = css("--lane"); ctx.lineWidth = px(1); ctx.stroke(S.paths.lane_edge);
+  ctx.strokeStyle = css("--road"); ctx.lineWidth = px(1.6); ctx.stroke(S.paths.road_edge);
+  ctx.strokeStyle = "#d62728"; ctx.lineWidth = px(2.2); ctx.stroke(S.paths.wait_line);
+  if ($("#tracks").checked) { ctx.strokeStyle = "rgba(47,111,222,.35)"; ctx.lineWidth = px(1); ctx.stroke(S.objPaths); }
+  // ego GT trajectory: full drive dashed, driven part solid
+  const e = S.bev.ego, k = ub(e.t, S.T);
+  ctx.strokeStyle = "rgba(230,120,20,.55)"; ctx.lineWidth = px(2.5); ctx.setLineDash([px(6), px(5)]); ctx.stroke(S.egoPath); ctx.setLineDash([]);
+  if (k > 0) {
+    ctx.beginPath(); ctx.moveTo(e.x[0], e.y[0]);
+    for (let i = 1; i < k; i++) ctx.lineTo(e.x[i], e.y[i]);
+    ctx.lineTo(ego.x, ego.y);
+    ctx.strokeStyle = "#e67814"; ctx.lineWidth = px(3.5); ctx.stroke();
+  }
+  for (const o of S.bev.objects) {
+    if (!o.static && (S.T < o.t[0] - 2e5 || S.T > o.t.at(-1) + 2e5)) continue;
+    const p = poseAt(o, S.T);
+    drawBox(ctx, p.x, p.y, p.yaw, 0, o.l, o.w, objColor(o), px);
+  }
+  const eb = S.bev.ego_box;
+  drawBox(ctx, ego.x, ego.y, ego.yaw, eb.cx, eb.l, eb.w, "#1f9d55", px);
+  // overlay in screen space
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.font = `${12 * dpr}px system-ui`; ctx.fillStyle = css("--text");
+  const nVis = S.bev.objects.filter((o) => !o.static && S.T >= o.t[0] && S.T <= o.t.at(-1)).length;
+  ctx.fillText(`GT BEV · ${S.bev.meta.map_source} map · ${nVis} moving objects`, 10 * dpr, 18 * dpr);
+  const bar = 10 * s; ctx.fillRect(10 * dpr, H - 14 * dpr, bar, 3 * dpr); ctx.fillText("10 m", 14 * dpr + bar, H - 9 * dpr);
+}
+
+function drawBox(ctx, x, y, yaw, off, l, w, color, px) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(yaw);
+  ctx.fillStyle = color; ctx.globalAlpha = 0.8; ctx.fillRect(off - l / 2, -w / 2, l, w); ctx.globalAlpha = 1;
+  ctx.strokeStyle = "#000"; ctx.lineWidth = px(1); ctx.strokeRect(off - l / 2, -w / 2, l, w);
+  ctx.beginPath(); ctx.moveTo(off + l / 2, 0); ctx.lineTo(off + l / 2 - Math.min(1.2, l / 3), 0); ctx.strokeStyle = "#fff"; ctx.lineWidth = px(2); ctx.stroke();
+  ctx.restore();
+}
+
+// ---------- tabs ----------
+async function openTab(t) {
+  S.tab = t;
+  document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
+  const tab = $("#tab"), c = S.c, tok = SEL;
+  // extra camera videos live only while the cameras tab is open (keeps decoder load low)
+  for (const v of S.vids.filter((x) => x.extra)) { v.el.pause(); v.el.removeAttribute("src"); v.el.load(); }
+  S.vids = S.vids.filter((x) => !x.extra);
+  if (t === "cams") {
+    const cams = CAM_ORDER.filter((x) => c.cams.includes(x) && x !== FRONT);
+    if (!cams.length) { tab.innerHTML = `<div class="hint">No original multi-camera video for this clip.</div>`; return; }
+    tab.innerHTML = `<div class="grid4">${cams.map((x) => `<div class="pane" data-cam="${x}"></div>`).join("")}</div>`;
+    for (const x of cams) {
+      const v = await addVideo($(`.pane[data-cam="${x}"]`, tab), x, x.replace("camera_", ""), "", false, tok);
+      if (!v || tok !== SEL || S.tab !== "cams") return;
+      v.extra = true;
+      syncVideo(v, S.playing);
+    }
+  } else if (t === "frames") {
+    const ff = Object.entries(c.first_frames).sort((p, q) => CAM_ORDER.indexOf(p[0]) - CAM_ORDER.indexOf(q[0]));
+    tab.innerHTML = ff.length ? `<div class="hint">Real camera frames stored in the usdz (first frame of each camera).</div><div class="grid2">` +
+      ff.map(([cam, ts]) => `<div class="pane"><img loading="lazy" src="/media/first_frames/${c.clip_id}/${cam}.jpg"><span class="lbl">${cam.replace("camera_", "")} · t = ${((ts - S.t0) / 1e6).toFixed(2)} s</span></div>`).join("") + `</div>`
+      : `<div class="hint">No first frames in this clip's usdz.</div>`;
+  } else {
+    const m = c.meta, rows = [["clip", c.clip_id], ["reference release", c.release_used], ["releases", c.releases],
+      ["suites", c.suites.join(", ")], ["MoOP lists", c.moop_lists.join(", ") || "–"], ["our runs using it", c.n_runs],
+      ["excluded by eval_filtered", c.excluded_by_eval_filtered ? "yes" : "no"], ["original cameras", c.cams.length ? c.cams.join(", ") : "none"],
+      ["map source", m.map_source], ["lanes in view", m.n_lanes], ["objects (moving)", `${m.n_objects} (${m.n_dynamic})`],
+      ["moving classes", m.dynamic_classes], ["duration", `${m.duration_s} s`], ["ego path", `${m.ego_path_m} m`],
+      ["ego max speed", m.ego_max_speed_mps != null ? `${(m.ego_max_speed_mps * 3.6).toFixed(1)} km/h` : ""],
+      ["26.04 quality score", c.quality_score_2604 ?? "–"], ["time of day / ego speed", `${c.time_of_day ?? "–"} / ${c.ego_speed ?? "–"}`]];
+    tab.innerHTML = `<table class="info">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${esc(v ?? "")}</td></tr>`).join("")}</table>`;
+  }
+}
+
+// ---------- wiring ----------
+function wireDetail() {
+  document.querySelectorAll(".review button[data-d]").forEach((bt) => (bt.onclick = () => decide(bt.dataset.d)));
+  $("#note").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); saveReview(S.c.decision); } });
+  $("#note").addEventListener("change", () => saveReview(S.c.decision));
+  $("#play").onclick = () => setPlaying(!S.playing);
+  $("#stepB").onclick = () => { setPlaying(false); seek(S.T - 1e6 / FPS); };
+  $("#stepF").onclick = () => { setPlaying(false); seek(S.T + 1e6 / FPS); };
+  $("#slider").oninput = (e) => seek(S.tMin + (S.tMax - S.tMin) * (+e.target.value / 1000));
+  S.speed = +$("#speed").value;
+  $("#speed").onchange = (e) => { S.speed = +e.target.value; syncAll(S.playing); };
+  $("#viewMode").onchange = () => { S.zoom = 1; draw(); };
+  $("#tracks").onchange = draw;
+  $("#bev").addEventListener("wheel", (e) => { e.preventDefault(); S.zoom *= Math.exp(-e.deltaY * 0.0015); draw(); }, { passive: false });
+  document.querySelectorAll(".tabs button").forEach((b) => (b.onclick = () => openTab(b.dataset.t)));
+}
+
+async function decide(d) {
+  await saveReview(d);
+  if (d && $("#advance") && $("#advance").checked) move(1);
+}
+
+function move(k) {
+  if (!VIEW.length) return;
+  const i = S ? VIEW.findIndex((c) => c.clip_id === S.c.clip_id) : -1;
+  const j = Math.min(VIEW.length - 1, Math.max(0, i + k));
+  if (j !== i) select(VIEW[j].clip_id);
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.target.matches("input[type=text], textarea")) { if (e.key === "Escape") e.target.blur(); return; }
+  if (e.target.matches("select")) return;
+  const map = { "1": "keep", "2": "drop", "3": "unsure", "0": "" };
+  if (e.key in map && S) { e.preventDefault(); decide(map[e.key]); }
+  else if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); move(1); }
+  else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); move(-1); }
+  else if (e.key === " " && S) { e.preventDefault(); setPlaying(!S.playing); }
+  else if (e.key === "," && S) { setPlaying(false); seek(S.T - 1e6 / FPS); }
+  else if (e.key === "." && S) { setPlaying(false); seek(S.T + 1e6 / FPS); }
+});
+for (const id of ["q", "fSuite", "fRel", "fVid", "fMap", "fTod", "fDec", "fExcl", "sort", "thumbMode"])
+  $("#" + id).addEventListener(id === "q" ? "input" : "change", applyFilters);
+requestAnimationFrame(tick);
+load().catch((err) => { $("#count").textContent = `failed to load: ${err.message}`; });
+</script>
+</body>
+</html>
