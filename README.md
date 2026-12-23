@@ -6,10 +6,10 @@
 
 **ICLR 2027**
 
-Seongchan Kim¹, Soowon Son¹, Sangoh Kim¹, Hyunah Ko¹, Eunbeen Hong¹, Hyunkoo Lee¹, Sanghyun Lee¹,
-WonJun Moon¹, Kihong Kim², Dongyeon Son², Woongchan Nam², Seungryong Kim¹
+Seongchan Kim¹\*, Soowon Son¹\*, Sangoh Kim¹, Hyunkoo Lee¹, Hyunah Ko¹, Eunbeen Hong¹, Sanghyun Lee¹,
+Kihong Kim², Dongyeon Son², Woongchan Nam², WonJun Moon¹, Seungryong Kim¹
 
-¹KAIST · ²LG Innotek
+¹KAIST · ²LG Innotek · \*Equal contribution
 
 [Project page](https://cvlab-kaist.github.io/MoOP/) · [Paper (arXiv)](https://arxiv.org/abs/2611.31240) ·
 [OpenReview](https://openreview.net/forum?id=DbQoA0Gqjg)
@@ -153,9 +153,9 @@ terms available at https://github.com/wayveai/LingoQA.
 ```bibtex
 @inproceedings{kim2027pruning,
   title     = {Pruning Autonomous Driving {VLAs}: What to Preserve for Reasoning and Action},
-  author    = {Kim, Seongchan and Son, Soowon and Kim, Sangoh and Ko, Hyunah and Hong, Eunbeen and
-               Lee, Hyunkoo and Lee, Sanghyun and Moon, WonJun and Kim, Kihong and Son, Dongyeon and
-               Nam, Woongchan and Kim, Seungryong},
+  author    = {Kim, Seongchan and Son, Soowon and Kim, Sangoh and Lee, Hyunkoo and Ko, Hyunah and
+               Hong, Eunbeen and Lee, Sanghyun and Kim, Kihong and Son, Dongyeon and Nam, Woongchan and
+               Moon, WonJun and Kim, Seungryong},
   booktitle = {International Conference on Learning Representations (ICLR)},
   year      = {2027}
 }
